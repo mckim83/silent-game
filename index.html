@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>SILENT GAME 🤫 — 데시벨 미션</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-strong: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --safe: #34d399;
+      --warn: #fbbf24;
+      --danger: #f43f5e;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, #141e33 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    body.danger-flash {
+      animation: dangerBg 0.35s ease;
+    }
+
+    @keyframes dangerBg {
+      0%, 100% { background-color: var(--bg); }
+      50% { background-color: #3b0a18; }
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.22rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #34d399, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand span {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .pill.mic-on {
+      color: var(--safe);
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.1);
+    }
+
+    .pill.mic-on .dot {
+      background: var(--safe);
+      box-shadow: 0 0 8px var(--safe);
+    }
+
+    .pill.sim-mode {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .pill.sim-mode .dot {
+      background: var(--accent);
+    }
+
+    /* Mission Selector */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .section-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mission-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mission-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .mission-btn .emoji {
+      font-size: 1.45rem;
+      line-height: 1;
+    }
+
+    .mission-btn .name {
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+
+    .mission-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .custom-input-wrap {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .custom-input-wrap.show {
+      display: block;
+    }
+
+    .custom-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 0.84rem;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .custom-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Settings Row (dB limit & duration) */
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip-group {
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .chip {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .chip.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    /* Main Decibel Gauge Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+
+    .mission-banner {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: center;
+      min-height: 22px;
+    }
+
+    .meter-ring-wrap {
+      position: relative;
+      width: 214px;
+      height: 214px;
+      display: grid;
+      place-items: center;
+    }
+
+    .meter-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 12;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--safe);
+      stroke-width: 12;
+      stroke-linecap: round;
+      stroke-dasharray: 565.48;
+      stroke-dashoffset: 565.48;
+      transition: stroke-dashoffset 0.12s linear, stroke 0.2s ease;
+    }
+
+    .meter-core {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.95) 55%, rgba(30, 41, 59, 0.8) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(52, 211, 153, 0.14);
+      transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .meter-core.warn {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 40px rgba(251, 191, 36, 0.3);
+    }
+
+    .meter-core.danger {
+      border-color: rgba(244, 63, 94, 0.9);
+      box-shadow: 0 0 48px rgba(244, 63, 94, 0.55);
+      transform: scale(1.04);
+    }
+
+    .db-value {
+      font-size: 2.9rem;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .db-unit {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .time-left {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--safe);
+      font-variant-numeric: tabular-nums;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    /* Live dB Bar + Threshold Marker */
+    .db-bar-card {
+      width: 100%;
+      padding: 10px 12px;
+    }
+
+    .db-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .db-bar-track {
+      position: relative;
+      width: 100%;
+      height: 16px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .db-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34d399 0%, #fbbf24 70%, #f43f5e 100%);
+      transition: width 0.06s linear;
+    }
+
+    .db-threshold-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #fff;
+      box-shadow: 0 0 8px #f43f5e;
+      z-index: 3;
+    }
+
+    /* Alert / Suspicion Bar */
+    .alert-row {
+      margin-top: 10px;
+    }
+
+    .alert-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .alert-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fbbf24, #f43f5e);
+      transition: width 0.08s linear;
+    }
+
+    /* Stats Row */
+    .stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+
+    .stat-box .val {
+      font-size: 0.96rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    /* Action Buttons */
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #059669 0%, #0284c7 100%);
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.32);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+    }
+
+    .btn-sim {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      box-shadow: 0 10px 24px rgba(139, 92, 246, 0.32);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.86rem;
+      padding: 12px 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.84);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-backdrop.open .modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .badge.success {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--safe);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .badge.fail {
+      background: rgba(244, 63, 94, 0.16);
+      color: var(--danger);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 1.3rem;
+      font-weight: 900;
+    }
+
+    .modal-desc {
+      margin: 0 0 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .commit-box {
+      background: #090d16;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 14px;
+    }
+
+    .commit-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .commit-text {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .modal-grid .btn {
+      padding: 12px;
+      font-size: 0.88rem;
+      border-radius: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--safe);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <h1>SILENT GAME 🤫</h1>
+        <span>데시벨 한계 아래로 미션을 완수하라!</span>
+      </div>
+      <div class="header-right">
+        <div id="mode-pill" class="pill">
+          <span class="dot"></span>
+          <span id="mode-label">마이크 대기</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mission & Difficulty Selector -->
+    <section id="setup-card" class="card">
+      <div class="section-title">
+        <span>미션 선택</span>
+        <span id="mission-tip">바삭! 소리 내면 들킵니다</span>
+      </div>
+
+      <div class="mission-grid">
+        <button class="mission-btn active" type="button" data-mission="eat" data-label="소리 없이 먹기" data-tip="과자·음식을 소리 없이 몰래 먹기!">
+          <span class="emoji">🍪</span>
+          <span class="name">소리 없이<br />먹기</span>
+        </button>
+        <button class="mission-btn" type="button" data-mission="unwrap" data-label="소리 없이 포장지 뜯기" data-tip="바스락! 봉지·포장지를 조용히 뜯기!">
+          <span class="emoji">📦</span>
+          <span class="name">소리 없이<br />포장지 뜯기</span>
+        </button>
+        <button class="mission-btn" type="button" data-mission="custom" data-label="소리 없이 무언가 하기" data-tip="문 닫기, 물 따르기 등 자유 미션!">
+          <span class="emoji">🤫</span>
+          <span class="name">소리 없이<br />무언가 하기</span>
+        </button>
+      </div>
+
+      <div id="custom-input-wrap" class="custom-input-wrap">
+        <input id="custom-mission-input" class="custom-input" type="text" maxlength="28" placeholder="예: 소리 없이 문 닫기 / 물 따르기 / 의자 빼기" />
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div class="section-title" style="margin-bottom:4px;"><span>기준 데시벨</span></div>
+          <div class="chip-group" id="db-limit-group">
+            <button class="chip" type="button" data-db="45">45dB</button>
+            <button class="chip active" type="button" data-db="52">52dB</button>
+            <button class="chip" type="button" data-db="60">60dB</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-title" style="margin-bottom:4px;"><span>미션 시간</span></div>
+          <div class="chip-group" id="duration-group">
+            <button class="chip" type="button" data-sec="10">10초</button>
+            <button class="chip active" type="button" data-sec="15">15초</button>
+            <button class="chip" type="button" data-sec="25">25초</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Decibel Meter -->
+    <section class="stage">
+      <div id="mission-banner" class="mission-banner">🍪 미션: 소리 없이 먹기 (한계 52 dB)</div>
+
+      <div class="meter-ring-wrap">
+        <svg class="meter-svg" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+          <circle id="ring-progress" class="ring-progress" cx="100" cy="100" r="90"></circle>
+        </svg>
+
+        <div id="meter-core" class="meter-core">
+          <div id="db-value" class="db-value">30</div>
+          <div class="db-unit">dB (추정 소음)</div>
+          <div id="time-left" class="time-left">15.0s 남음</div>
+        </div>
+      </div>
+
+      <!-- Live Bar + Alert Meter -->
+      <div class="card db-bar-card">
+        <div class="db-bar-head">
+          <span>실시간 소음 게이지</span>
+          <span id="limit-label">기준선: 52 dB 이하 유지</span>
+        </div>
+        <div class="db-bar-track">
+          <div id="db-bar-fill" class="db-bar-fill"></div>
+          <div id="db-threshold-line" class="db-threshold-line" style="left: 46%;"></div>
+        </div>
+
+        <div class="alert-row">
+          <div class="db-bar-head" style="margin-bottom:4px;">
+            <span>🚨 들킴 게이지 (100%면 실패)</span>
+            <span id="alert-percent">0%</span>
+          </div>
+          <div class="alert-track">
+            <div id="alert-fill" class="alert-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Stats -->
+      <div class="stats">
+        <div class="stat-box">
+          <div class="lbl">기준 한계</div>
+          <div id="stat-limit" class="val">52 dB</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">최대 소음</div>
+          <div id="stat-peak" class="val">0 dB</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">평균 소음</div>
+          <div id="stat-avg" class="val">0 dB</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Controls -->
+    <section class="actions">
+      <button id="start-mic-btn" class="btn btn-primary" type="button">
+        🎙️ 마이크 켜고 미션 시작
+      </button>
+      <button id="start-sim-btn" class="btn btn-secondary" type="button">
+        👆 마이크 권한 없이 시뮬레이션 모드로 시작
+      </button>
+
+      <!-- Shown during active game -->
+      <button id="sim-action-btn" class="btn btn-sim hidden" type="button">
+        🤫 살살 누르며 미션 진행하기 (꾹 누르면 조용 / 급하게 연타하면 소음↑)
+      </button>
+      <button id="abort-btn" class="btn btn-secondary hidden" type="button">
+        ⏹️ 미션 중단하고 다시 설정
+      </button>
+    </section>
+  </main>
+
+  <!-- Result Modal -->
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="result-badge" class="badge success">🏆 MISSION CLEAR</span>
+        <span id="modal-mode" class="pill mic-on">🎙️ 마이크 측정</span>
+      </div>
+      <h2 id="modal-title">완벽한 침묵 성공! 🤫</h2>
+      <p id="modal-desc" class="modal-desc"></p>
+
+      <div id="commit-box" class="commit-box">
+        <div class="commit-label">
+          <span>GENERATED COMMIT MESSAGE</span>
+          <span>Conventional Commits</span>
+        </div>
+        <p id="commit-text" class="commit-text"></p>
+      </div>
+
+      <div id="commit-actions" class="modal-grid">
+        <button id="copy-btn" class="btn btn-primary" type="button">📋 복사하기</button>
+        <button id="reroll-btn" class="btn btn-secondary" type="button">🎲 다른 문구</button>
+      </div>
+      <button id="replay-btn" class="btn btn-sim" type="button">🔄 다시 도전하기</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">커밋 메시지가 복사되었습니다!</div>
+
+  <script>
+    (() => {
+      // ===== State =====
+      let missionKey = 'eat';
+      let missionLabel = '소리 없이 먹기';
+      let missionEmoji = '🍪';
+      let dbLimit = 52;
+      let targetSec = 15;
+
+      let isPlaying = false;
+      let useMic = false;
+      let startTime = 0;
+      let rafId = null;
+
+      let currentDb = 30;
+      let smoothedDb = 30;
+      let peakDb = 0;
+      let dbSum = 0;
+      let dbSamples = 0;
+      let alertLevel = 0; // 0 ~ 100 (100 = caught!)
+      let lastFrameTime = 0;
+
+      // Simulation mode state
+      let simNoise = 32;
+      let simLastTap = 0;
+
+      // Web Audio / Mic state
+      let audioCtx = null;
+      let analyser = null;
+      let micStream = null;
+      let timeData = null;
+
+      // ===== DOM =====
+      const modePill = document.getElementById('mode-pill');
+      const modeLabel = document.getElementById('mode-label');
+      const setupCard = document.getElementById('setup-card');
+      const missionTip = document.getElementById('mission-tip');
+      const customWrap = document.getElementById('custom-input-wrap');
+      const customInput = document.getElementById('custom-mission-input');
+
+      const missionBanner = document.getElementById('mission-banner');
+      const ringProgress = document.getElementById('ring-progress');
+      const meterCore = document.getElementById('meter-core');
+      const dbValueEl = document.getElementById('db-value');
+      const timeLeftEl = document.getElementById('time-left');
+
+      const limitLabel = document.getElementById('limit-label');
+      const dbBarFill = document.getElementById('db-bar-fill');
+      const dbThresholdLine = document.getElementById('db-threshold-line');
+      const alertPercentEl = document.getElementById('alert-percent');
+      const alertFill = document.getElementById('alert-fill');
+
+      const statLimit = document.getElementById('stat-limit');
+      const statPeak = document.getElementById('stat-peak');
+      const statAvg = document.getElementById('stat-avg');
+
+      const startMicBtn = document.getElementById('start-mic-btn');
+      const startSimBtn = document.getElementById('start-sim-btn');
+      const simActionBtn = document.getElementById('sim-action-btn');
+      const abortBtn = document.getElementById('abort-btn');
+
+      const resultModal = document.getElementById('result-modal');
+      const resultBadge = document.getElementById('result-badge');
+      const modalMode = document.getElementById('modal-mode');
+      const modalTitle = document.getElementById('modal-title');
+      const modalDesc = document.getElementById('modal-desc');
+      const commitBox = document.getElementById('commit-box');
+      const commitText = document.getElementById('commit-text');
+      const commitActions = document.getElementById('commit-actions');
+      const copyBtn = document.getElementById('copy-btn');
+      const rerollBtn = document.getElementById('reroll-btn');
+      const replayBtn = document.getElementById('replay-btn');
+      const toast = document.getElementById('toast');
+
+      const RING_CIRC = 2 * Math.PI * 90; // 565.48
+
+      // ===== Helpers =====
+      function getActiveMissionName() {
+        if (missionKey === 'custom') {
+          const val = customInput.value.trim();
+          return val || '소리 없이 무언가 하기';
+        }
+        return missionLabel;
+      }
+
+      function vibrate(pattern) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (_) {}
+        }
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      // Play SFX only AFTER mission finishes or fails (so mic doesn't hear speaker)
+      function playResultSound(isSuccess) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = audioCtx || new Ctx();
+          if (ctx.state === 'suspended') ctx.resume();
+
+          const notes = isSuccess
+            ? [523.25, 659.25, 783.99, 1046.5]
+            : [310, 220, 160];
+
+          notes.forEach((freq, idx) => {
+            const now = ctx.currentTime + idx * 0.09;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = isSuccess ? 'triangle' : 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.32);
+          });
+        } catch (_) {}
+      }
+
+      function updateSetupDisplay() {
+        const name = getActiveMissionName();
+        missionBanner.textContent = `${missionEmoji} 미션: ${name} (한계 ${dbLimit} dB)`;
+        limitLabel.textContent = `기준선: ${dbLimit} dB 이하 유지`;
+        statLimit.textContent = `${dbLimit} dB`;
+        timeLeftEl.textContent = `${targetSec.toFixed(1)}s 남음`;
+
+        // Map 20dB..90dB -> 0%..100% on bar
+        const pct = Math.max(5, Math.min(95, ((dbLimit - 20) / 70) * 100));
+        dbThresholdLine.style.left = `${pct}%`;
+      }
+
+      // ===== Setup Event Listeners =====
+      document.querySelectorAll('.mission-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isPlaying) return;
+          document.querySelectorAll('.mission-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          missionKey = btn.dataset.mission;
+          missionLabel = btn.dataset.label;
+          missionEmoji = btn.querySelector('.emoji').textContent;
+          missionTip.textContent = btn.dataset.tip;
+          customWrap.classList.toggle('show', missionKey === 'custom');
+          updateSetupDisplay();
+        });
+      });
+
+      customInput.addEventListener('input', updateSetupDisplay);
+
+      document.querySelectorAll('#db-limit-group .chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (isPlaying) return;
+          document.querySelectorAll('#db-limit-group .chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          dbLimit = Number(chip.dataset.db);
+          updateSetupDisplay();
+        });
+      });
+
+      document.querySelectorAll('#duration-group .chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          if (isPlaying) return;
+          document.querySelectorAll('#duration-group .chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          targetSec = Number(chip.dataset.sec);
+          updateSetupDisplay();
+        });
+      });
+
+      // ===== Microphone Setup =====
+      async function initMicrophone() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('NO_MIC_API');
+        }
+        if (micStream && analyser) return;
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+        const source = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.2;
+        source.connect(analyser);
+        timeData = new Float32Array(analyser.fftSize);
+      }
+
+      function readMicDb() {
+        if (!analyser || !timeData) return 30;
+        analyser.getFloatTimeDomainData(timeData);
+        let sumSq = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          sumSq += timeData[i] * timeData[i];
+        }
+        const rms = Math.sqrt(sumSq / timeData.length);
+        const dbfs = 20 * Math.log10(Math.max(rms, 1e-6));
+        // Calibrated mapping: typical quiet room (-58 dBFS) ≈ 34 dB, loud crinkle/crunch (-20 dBFS) ≈ 72 dB
+        const approxDb = Math.max(20, Math.min(95, dbfs + 92));
+        return approxDb;
+      }
+
+      // ===== Commit Message Generator =====
+      const commitTemplates = [
+        (s) => `feat(silent): '${s.mission}' ${s.sec}초 완벽 성공! (최대 ${s.peak}dB / 기준 ${s.limit}dB) 🤫`,
+        (s) => `perf(stealth): 평균 ${s.avg}dB 침묵 유지로 '${s.mission}' 미션 클리어 🥷`,
+        (s) => `chore(quiet): ${s.limit}dB 한계 돌파 없이 ${s.sec}초간 완벽한 무소음 달성 ✨`,
+        (s) => `feat(mic): 데시벨 측정 미션 통과 — '${s.mission}' (Peak ${s.peak}dB) 🎙️`,
+        (s) => `refactor(noise): 소음 제로화 완료! '${s.mission}' 들키지 않고 클리어 🎉`
+      ];
+
+      let lastTplIdx = -1;
+      function generateCommitMessage() {
+        let idx = Math.floor(Math.random() * commitTemplates.length);
+        if (idx === lastTplIdx) idx = (idx + 1) % commitTemplates.length;
+        lastTplIdx = idx;
+
+        const avg = dbSamples > 0 ? Math.round(dbSum / dbSamples) : 30;
+        return commitTemplates[idx]({
+          mission: getActiveMissionName(),
+          sec: targetSec,
+          peak: Math.round(peakDb),
+          avg,
+          limit: dbLimit
+        });
+      }
+
+      // ===== Game Flow =====
+      function startMission(micMode) {
+        useMic = micMode;
+        isPlaying = true;
+        startTime = performance.now();
+        lastFrameTime = startTime;
+        peakDb = 0;
+        dbSum = 0;
+        dbSamples = 0;
+        alertLevel = 0;
+        simNoise = 32;
+        smoothedDb = 32;
+
+        resultModal.classList.remove('open');
+        setupCard.style.opacity = '0.55';
+        setupCard.style.pointerEvents = 'none';
+
+        startMicBtn.classList.add('hidden');
+        startSimBtn.classList.add('hidden');
+        abortBtn.classList.remove('hidden');
+        simActionBtn.classList.toggle('hidden', useMic);
+
+        if (useMic) {
+          modePill.className = 'pill mic-on';
+          modeLabel.textContent = '🎙️ 마이크 활성';
+          missionBanner.textContent = `${missionEmoji} 진행 중! '${getActiveMissionName()}' (${dbLimit}dB 이하)`;
+        } else {
+          modePill.className = 'pill sim-mode';
+          modeLabel.textContent = '👆 시뮬 모드';
+          missionBanner.textContent = `${missionEmoji} 시뮬 진행 중! 살살 조작하며 소음을 억제하세요`;
+        }
+
+        vibrate(25);
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function stopToSetup() {
+        isPlaying = false;
+        cancelAnimationFrame(rafId);
+        setupCard.style.opacity = '1';
+        setupCard.style.pointerEvents = 'auto';
+
+        startMicBtn.classList.remove('hidden');
+        startSimBtn.classList.remove('hidden');
+        simActionBtn.classList.add('hidden');
+        abortBtn.classList.add('hidden');
+
+        ringProgress.style.strokeDashoffset = RING_CIRC;
+        meterCore.className = 'meter-core';
+        alertFill.style.width = '0%';
+        alertPercentEl.textContent = '0%';
+        updateSetupDisplay();
+      }
+
+      function finishMission(success) {
+        isPlaying = false;
+        cancelAnimationFrame(rafId);
+
+        setupCard.style.opacity = '1';
+        setupCard.style.pointerEvents = 'auto';
+        startMicBtn.classList.remove('hidden');
+        startSimBtn.classList.remove('hidden');
+        simActionBtn.classList.add('hidden');
+        abortBtn.classList.add('hidden');
+
+        const avg = dbSamples > 0 ? Math.round(dbSum / dbSamples) : 30;
+        const name = getActiveMissionName();
+
+        modalMode.textContent = useMic ? '🎙️ 마이크 측정' : '👆 시뮬레이션';
+        modalMode.className = useMic ? 'pill mic-on' : 'pill sim-mode';
+
+        if (success) {
+          vibrate([50, 40, 50, 40, 120]);
+          playResultSound(true);
+          launchConfetti();
+
+          resultBadge.className = 'badge success';
+          resultBadge.textContent = '🏆 MISSION CLEAR';
+          modalTitle.textContent = '완벽한 침묵 성공! 🤫';
+          modalDesc.textContent = `'${name}' 미션을 ${targetSec}초 동안 성공했습니다! (최대 ${Math.round(peakDb)}dB / 평균 ${avg}dB / 기준 ${dbLimit}dB)`;
+          commitBox.classList.remove('hidden');
+          commitActions.classList.remove('hidden');
+          commitText.textContent = generateCommitMessage();
+        } else {
+          document.body.classList.add('danger-flash');
+          setTimeout(() => document.body.classList.remove('danger-flash'), 400);
+          vibrate([160, 60, 200]);
+          playResultSound(false);
+
+          resultBadge.className = 'badge fail';
+          resultBadge.textContent = '🚨 MISSION FAILED';
+          modalTitle.textContent = '앗! 소리가 들켰어요 😱';
+          modalDesc.textContent = `'${name}' 도중 소음이 기준치(${dbLimit}dB)를 넘어 들킴 게이지가 100%에 도달했습니다! (최대 ${Math.round(peakDb)}dB)`;
+          commitBox.classList.add('hidden');
+          commitActions.classList.add('hidden');
+        }
+
+        setTimeout(() => resultModal.classList.add('open'), 180);
+      }
+
+      function gameLoop(now) {
+        if (!isPlaying) return;
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        const elapsed = (now - startTime) / 1000;
+        const remain = Math.max(0, targetSec - elapsed);
+        const progress = Math.min(1, elapsed / targetSec);
+
+        // Read current dB
+        if (useMic) {
+          currentDb = readMicDb();
+        } else {
+          // Gentle ambient drift in simulation mode
+          simNoise = Math.max(28, simNoise - dt * 18 + (Math.random() - 0.5) * 1.6);
+          currentDb = simNoise;
+        }
+
+        smoothedDb = smoothedDb * 0.65 + currentDb * 0.35;
+        if (smoothedDb > peakDb) peakDb = smoothedDb;
+        dbSum += smoothedDb;
+        dbSamples += 1;
+
+        // Check against dB threshold
+        const overDb = smoothedDb - dbLimit;
+        if (overDb > 0) {
+          // Faster alert buildup the louder you are
+          const rate = 42 + overDb * 9.5;
+          alertLevel = Math.min(100, alertLevel + rate * dt);
+          if (overDb > 6) vibrate(25);
+        } else {
+          // Slowly cool down alert when quiet
+          alertLevel = Math.max(0, alertLevel - 16 * dt);
+        }
+
+        // Update UI
+        const displayDb = Math.round(smoothedDb);
+        dbValueEl.textContent = displayDb;
+        timeLeftEl.textContent = `${remain.toFixed(1)}s 남음`;
+
+        ringProgress.style.strokeDashoffset = RING_CIRC * (1 - progress);
+        const barPct = Math.max(0, Math.min(100, ((smoothedDb - 20) / 70) * 100));
+        dbBarFill.style.width = `${barPct}%`;
+
+        alertFill.style.width = `${alertLevel}%`;
+        alertPercentEl.textContent = `${Math.round(alertLevel)}%`;
+
+        statPeak.textContent = `${Math.round(peakDb)} dB`;
+        statAvg.textContent = `${Math.round(dbSum / dbSamples)} dB`;
+
+        // Visual warning state
+        if (overDb > 0) {
+          meterCore.className = 'meter-core danger';
+          ringProgress.style.stroke = 'var(--danger)';
+        } else if (smoothedDb >= dbLimit - 5) {
+          meterCore.className = 'meter-core warn';
+          ringProgress.style.stroke = 'var(--warn)';
+        } else {
+          meterCore.className = 'meter-core';
+          ringProgress.style.stroke = 'var(--safe)';
+        }
+
+        // Fail or Win check
+        if (alertLevel >= 100) {
+          finishMission(false);
+          return;
+        }
+        if (remain <= 0) {
+          finishMission(true);
+          return;
+        }
+
+        rafId = requestAnimationFrame(gameLoop);
+      }
+
+      // ===== Button Handlers =====
+      startMicBtn.addEventListener('click', async () => {
+        try {
+          await initMicrophone();
+          startMission(true);
+        } catch (err) {
+          showToast('마이크 권한이 없어 시뮬레이션 모드로 전환합니다.');
+          startMission(false);
+        }
+      });
+
+      startSimBtn.addEventListener('click', () => startMission(false));
+      abortBtn.addEventListener('click', stopToSetup);
+
+      // Simulation interactive action: tapping too fast spikes simulated noise!
+      simActionBtn.addEventListener('click', () => {
+        if (!isPlaying || useMic) return;
+        const now = performance.now();
+        const gap = now - simLastTap;
+        simLastTap = now;
+        const spike = gap < 300 ? 18 : 6;
+        simNoise = Math.min(85, simNoise + spike);
+        vibrate(15);
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        const text = commitText.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('커밋 메시지가 복사되었습니다!');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('커밋 메시지가 복사되었습니다!');
+        }
+      });
+
+      rerollBtn.addEventListener('click', () => {
+        commitText.textContent = generateCommitMessage();
+        vibrate(15);
+      });
+
+      replayBtn.addEventListener('click', () => {
+        resultModal.classList.remove('open');
+        startMission(useMic);
+      });
+
+      // ===== Confetti =====
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx2d = canvas.getContext('2d');
+      let pieces = [];
+      let cRaf = null;
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function launchConfetti() {
+        const colors = ['#34d399', '#38bdf8', '#a855f7', '#fbbf24', '#ffffff'];
+        pieces = Array.from({ length: 85 }, () => ({
+          x: canvas.width * (0.2 + Math.random() * 0.6),
+          y: canvas.height * 0.45,
+          vx: (Math.random() - 0.5) * 13,
+          vy: -6 - Math.random() * 11,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        }));
+
+        cancelAnimationFrame(cRaf);
+        function tick() {
+          ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = 0;
+          for (const p of pieces) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.3;
+            p.rot += p.vrot;
+            p.life -= 0.012;
+            if (p.life > 0 && p.y < canvas.height + 20) {
+              alive++;
+              ctx2d.save();
+              ctx2d.globalAlpha = Math.max(0, p.life);
+              ctx2d.translate(p.x, p.y);
+              ctx2d.rotate(p.rot);
+              ctx2d.fillStyle = p.color;
+              ctx2d.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+              ctx2d.restore();
+            }
+          }
+          if (alive > 0) cRaf = requestAnimationFrame(tick);
+          else ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        tick();
+      }
+
+      // Initial render
+      updateSetupDisplay();
+    })();
+  </script>
+</body>
+</html>
